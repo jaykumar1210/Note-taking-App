@@ -1,6 +1,7 @@
 package com.example.plainolnotes;
 
 import android.content.ContentProvider;
+import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.UriMatcher;
 import android.database.Cursor;
@@ -42,12 +43,15 @@ public class NotesProvider extends ContentProvider{
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
 
         if (uriMatcher.match(uri) == NOTES_ID) {
-            selection = DBOpenHelper.NOTE_ID + "=" + uri.getLastPathSegment();
+            selection = DBOpenHelper.NOTE_ID + "=?";
+            selectionArgs = new String[] {uri.getLastPathSegment()};
         }
 
-        return database.query(DBOpenHelper.TABLE_NOTES, DBOpenHelper.ALL_COLUMNS,
-                selection, null, null, null,
-                DBOpenHelper.NOTE_CREATED + " DESC");
+        Cursor cursor = database.query(DBOpenHelper.TABLE_NOTES, projection == null ? DBOpenHelper.ALL_COLUMNS : projection,
+                selection, selectionArgs, null, null,
+                sortOrder == null ? DBOpenHelper.NOTE_CREATED + " DESC" : sortOrder);
+        cursor.setNotificationUri(getContext().getContentResolver(), CONTENT_URI);
+        return cursor;
     }
 
     @Override
@@ -59,17 +63,22 @@ public class NotesProvider extends ContentProvider{
     public Uri insert(Uri uri, ContentValues values) {
         long id = database.insert(DBOpenHelper.TABLE_NOTES,
                 null, values);
-        return Uri.parse(BASE_PATH + "/" + id);
+        if (id < 0) throw new android.database.SQLException("Insert failed");
+        getContext().getContentResolver().notifyChange(CONTENT_URI, null);
+        return ContentUris.withAppendedId(CONTENT_URI, id);
     }
 
     @Override
     public int delete(Uri uri, String selection, String[] selectionArgs) {
-        return database.delete(DBOpenHelper.TABLE_NOTES, selection, selectionArgs);
+        int count = database.delete(DBOpenHelper.TABLE_NOTES, selection, selectionArgs);
+        if (count > 0) getContext().getContentResolver().notifyChange(CONTENT_URI, null);
+        return count;
     }
 
     @Override
     public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
-        return database.update(DBOpenHelper.TABLE_NOTES,
-                values, selection, selectionArgs);
+        int count = database.update(DBOpenHelper.TABLE_NOTES, values, selection, selectionArgs);
+        if (count > 0) getContext().getContentResolver().notifyChange(CONTENT_URI, null);
+        return count;
     }
 }

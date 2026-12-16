@@ -110,7 +110,7 @@ implements LoaderManager.LoaderCallbacks<Cursor>
 
     @Override
     public boolean onContextItemSelected(MenuItem item) {
-        if (item.getTitle() == "Edit") {
+        if ("Edit".contentEquals(item.getTitle())) {
             AdapterView.AdapterContextMenuInfo info = (AdapterView.AdapterContextMenuInfo) item.getMenuInfo();
             Intent intentEdit = new Intent(MainActivity.this, EditorActivity.class);
             Uri uri = Uri.parse(NotesProvider.CONTENT_URI + "/" + info.id);
@@ -120,7 +120,7 @@ implements LoaderManager.LoaderCallbacks<Cursor>
             startActivity(intentEdit);
 //            restartLoader();
         }
-        else if (item.getTitle() == "View Location") {
+        else if ("View Location".contentEquals(item.getTitle())) {
             AdapterView.AdapterContextMenuInfo info = (AdapterView.AdapterContextMenuInfo) item.getMenuInfo();
             Intent locationViewIntent = new Intent(getApplicationContext(), MapsActivity.class);
             Uri uri = Uri.parse(NotesProvider.CONTENT_URI + "/" + info.id);
@@ -131,7 +131,7 @@ implements LoaderManager.LoaderCallbacks<Cursor>
            // restartLoader();
 
         }
-        else if (item.getTitle() == "Delete") {
+        else if ("Delete".contentEquals(item.getTitle())) {
             // TODO Delete action
 //            Intent intent = new Intent();
 //            Uri uri = intent.getParcelableExtra(NotesProvider.CONTENT_ITEM_TYPE);
