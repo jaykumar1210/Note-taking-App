@@ -53,7 +53,7 @@ public class EditorActivity extends ActionBarActivity implements OnMapReadyCallb
 
     private GPSTracker gpsTracker;
     private Location mLocation;
-    String latitude, longitude;
+    String latitude = "", longitude = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -78,9 +78,18 @@ public class EditorActivity extends ActionBarActivity implements OnMapReadyCallb
 
             Cursor cursor = getContentResolver().query(uri,
                     DBOpenHelper.ALL_COLUMNS, noteFilter, null, null);
-            cursor.moveToFirst();
+            if (cursor == null || !cursor.moveToFirst()) {
+                if (cursor != null) cursor.close();
+                Toast.makeText(this, "Note unavailable", Toast.LENGTH_SHORT).show();
+                finish(); return;
+            }
             oldText = cursor.getString(cursor.getColumnIndex(DBOpenHelper.NOTE_TEXT));
             oldPath = cursor.getString(cursor.getColumnIndex(DBOpenHelper.Photopath));
+            latitude = cursor.getString(cursor.getColumnIndexOrThrow(DBOpenHelper.Latitude));
+            longitude = cursor.getString(cursor.getColumnIndexOrThrow(DBOpenHelper.Longitude));
+            if (latitude == null) latitude = "";
+            if (longitude == null) longitude = "";
+            cursor.close();
             editor.setText(oldText);
 //            editor.requestFocus();
             //Toast.makeText(this,oldPath, Toast.LENGTH_LONG).show();
@@ -154,7 +163,7 @@ public class EditorActivity extends ActionBarActivity implements OnMapReadyCallb
                // MenuItem menuItem = (MenuItem) findViewById(R.id.action_save);
 
                 String newText = editor.getText().toString().trim();
-               String newPhoto = photoField.getTag().toString().trim();
+               String newPhoto = photoField.getTag() == null ? "" : photoField.getTag().toString().trim();
                 Toast.makeText(this, photoField.getTag().toString().trim(), Toast.LENGTH_SHORT).show();
                 if(newText == "" && newPhoto == "") {
 
@@ -182,7 +191,7 @@ public class EditorActivity extends ActionBarActivity implements OnMapReadyCallb
         String newText = editor.getText().toString().trim();
         String newPhoto = photoField.getTag().toString().trim();
         Toast.makeText(this, newText + "," + newPhoto, Toast.LENGTH_SHORT).show();
-        if(newText == "" || newPhoto == "") {
+        if(newText.isEmpty() || newPhoto.isEmpty()) {
             Toast.makeText(this,  "Please Enter Note and Select Image", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -197,7 +206,7 @@ public class EditorActivity extends ActionBarActivity implements OnMapReadyCallb
                 case Intent.ACTION_EDIT:
                     if (newText.length() == 0) {
                         deleteNote();
-                    } else if (oldText.equals(newText) && oldPath.equals(newPhoto)) {
+                    } else if (newText.equals(oldText) && newPhoto.equals(oldPath)) {
                         setResult(RESULT_CANCELED);
                     } else {
                         updateNote(newText, newPhoto, latitude.toString().trim(), longitude.toString().trim());
@@ -286,13 +295,14 @@ public class EditorActivity extends ActionBarActivity implements OnMapReadyCallb
         {
             Bitmap bitmap = BitmapFactory.decodeFile(photopath);
             Toast.makeText(this,"1",Toast.LENGTH_LONG).show();
+            if (bitmap == null) return;
             Bitmap bitmapReduced = Bitmap.createScaledBitmap(bitmap, 400, 400, true);
             photoField.setImageBitmap(bitmapReduced);
             photoField.setScaleType(ImageView.ScaleType.FIT_XY);
             photoField.setTag(photopath);
 
         }
-        getLocation();
+        if (Intent.ACTION_INSERT.equals(action)) getLocation();
     }
 
 //    public Bitmap getResizedBitmap(Bitmap image, int maxSize) {
@@ -332,8 +342,10 @@ public class EditorActivity extends ActionBarActivity implements OnMapReadyCallb
     private void getLocation() {
         gpsTracker = new GPSTracker(getApplicationContext());
         mLocation = gpsTracker.getLocation();
-        latitude = String.valueOf(mLocation.getLatitude());
-        longitude = String.valueOf(mLocation.getLongitude());
+        if (mLocation != null) {
+            latitude = String.valueOf(mLocation.getLatitude());
+            longitude = String.valueOf(mLocation.getLongitude());
+        }
     }
 
     @Override
